@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>그 자리에 너라면</title>
-<meta name="claude:search" content="실제로 있었던 역사와 기업의 갈림길에 서서 보기 셋 중 하나를 고르고, 그 사람이 실제로 한 선택과 결과, 다른 사람들이 고른 비율을 보는 선택 게임입니다. 하루에 한 장면씩 열리고, 장면마다 갈림길이 두세 번 이어지며 그때 알 수 있던 단서만 보입니다. 블록버스터와 넷플릭스, 뉴 코크, 비틀스 오디션, 손 씻기 의사, 야후, 삼성 반도체, 명량, 히딩크 장면이 있습니다. 밸런스 게임, 역사 퀴즈, 만약에 게임, 매일 퍼즐과 비슷합니다.">
+<meta name="claude:search" content="실제로 있었던 역사와 기업의 갈림길에 서서 보기 셋 중 하나를 고르고, 그 사람이 실제로 한 선택과 결과, 다른 사람들이 고른 비율을 보는 선택 게임입니다. 하루에 한 장면씩 열리고, 장면마다 갈림길이 두세 번 이어지며 그때 알 수 있던 단서만 보입니다. 블록버스터와 넷플릭스, 뉴 코크, 비틀스 오디션, 손 씻기 의사, 야후, 삼성 반도체, 명량, 히딩크, 닌텐도와 소니, 익사이트와 구글, 인스타그램과 스냅챗, 코닥, 페니실린, 애니콜 화형식 장면이 있습니다. 밸런스 게임, 역사 퀴즈, 만약에 게임, 매일 퍼즐과 비슷합니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="그 자리에 너라면">
 <meta property="og:description" content="실제 역사의 갈림길에서 골라 보세요. 그 사람은 실제로 어떻게 했을까? 하루에 한 장면씩 열립니다.">
@@ -65,7 +65,7 @@ p{margin:0 0 12px}
 <main>
   <div class="bar" id="bar"></div>
   <div id="view"><h1>그 자리에 너라면</h1><p>불러오는 중</p></div>
-  <p class="note">모든 장면은 실제로 있었던 일입니다. 장면마다 출처를 달았고, 기록이 엇갈리는 부분은 엇갈린다고 적었습니다.</p>
+  <p class="note">모든 장면은 실제로 있었던 일입니다. 장면마다 출처를 달았고, 기록이 엇갈리는 부분은 엇갈린다고 적었습니다. 고른 보기와 방문 수만 이름 없이 집계합니다.</p>
 </main>
 <script src="scenes.js"></script>
 <script>
@@ -85,12 +85,20 @@ const openCount = () => Math.min(SC.length, 3 + Math.max(0, dayNo()));
 const todayIdx = () => openCount() - 1;
 const kdate = (n) => { const d = new Date(D0 + n * 864e5 + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 
-let sc = null, k = 0, votes = null, db = null, me = null;
+let sc = null, k = 0, votes = null;
+// 집계 서버: 선택 비율과 방문 수만. 개인정보 없이 이 브라우저용 임의 번호만 보냄
+const API = 'https://qdwggngjvdmqyuakyhbs.supabase.co/functions/v1/geujari';
+if (!mem.cid) { mem.cid = Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => (x % 36).toString(36)).join(''); store(mem); }
+const post = (o) => fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cid: mem.cid, ...o }), keepalive: true }).catch(() => {});
+const ev = (kind, scene) => post({ t: 'ev', kind, scene: scene || null, ref: REF });
+const UA = navigator.userAgent;
+const REF = /Instagram/i.test(UA) ? 'ig' : /KAKAOTALK/i.test(UA) ? 'kakao' : !document.referrer ? 'direct' : 'other';
+async function loadVotes() { try { const r = await fetch(API); if (r.ok) votes = await r.json(); } catch (e) { /* 비율 없이 진행 */ } }
 
-function counts(id) {
-  const c = [0, 0, 0]; let tot = 0;
-  if (votes) Object.values(votes).forEach((v) => { const p = v && v[id]; if (p === 0 || p === 1 || p === 2) { c[p]++; tot++; } });
-  return { c, tot };
+function counts(id, mine) {
+  const c = [...((votes && votes[id]) || [0, 0, 0])].map(Number);
+  if (!votes || !votes[id]) c[mine]++;  // 서버 집계에 아직 내 선택이 없으면 더해서 보여 줌
+  return { c, tot: c[0] + c[1] + c[2] };
 }
 const marks = (s) => s.stages.map((st) => mem.picks[st.id] == null ? '·' : mem.picks[st.id] === st.real ? '●' : '○').join('');
 const sameN = (s) => s.stages.filter((st) => mem.picks[st.id] === st.real).length;
@@ -104,9 +112,10 @@ function streak() {
 function home() {
   sc = null; $('bar').innerHTML = '';
   const t = SC[todayIdx()], tDone = mem.done[t.id];
-  let h = '<h1>그 자리에 너라면</h1><p>실제로 있었던 갈림길에 서 봅니다. 고를 때는 그때 알 수 있던 것만 보입니다. 하루에 한 장면씩 새로 열립니다.</p>';
+  let h = '<h1>그 자리에 너라면</h1>';
+  h += `<button class="today" data-s="${t.id}"><small>오늘의 갈림길 · ${kdate(dayNo())}</small><b>${esc(t.title)}</b><small>${esc(t.who)} · 갈림길 ${t.stages.length}번${tDone ? ' · 다 풀었음 ' + marks(t) : ' · 눌러서 시작'}</small></button>`;
+  h += '<p>실제로 있었던 갈림길에 서 봅니다. 고를 때는 그때 알 수 있던 것만 보입니다. 하루에 한 장면씩 새로 열립니다.</p>';
   h += `<div class="streak"><span>연속 <b>${streak()}</b>일</span><span>푼 장면 <b>${Object.keys(mem.done).length}</b>/${SC.length}</span></div>`;
-  h += `<button class="today" data-s="${t.id}"><small>오늘의 갈림길 · ${kdate(dayNo())}</small><b>${esc(t.title)}</b><small>${esc(t.who)} · 갈림길 ${t.stages.length}번${tDone ? ' · 다 풀었음 ' + marks(t) : ''}</small></button>`;
   h += '<h3>지난 갈림길</h3><div class="list">';
   SC.forEach((s, i) => {
     if (i === todayIdx()) return;
@@ -131,14 +140,14 @@ function ask() {
   window.scrollTo(0, 0);
 }
 function reveal(pick) {
-  const st = sc.stages[k]; mem.picks[st.id] = pick; store(mem); saveVote();
-  const { c, tot } = counts(st.id);
+  const st = sc.stages[k]; mem.picks[st.id] = pick; store(mem); post({ t: 'vote', stage: st.id, pick });
+  const { c, tot } = counts(st.id, pick);
   const show = tot >= 5;
   const html = st.o.map((t, j) => {
     const pct = show ? Math.round(c[j] / tot * 100) : null;
     return `<div class="opt ${j === st.real ? 'real' : ''} ${j === pick ? 'mine' : ''}"><div class="fill" style="width:${pct ?? 0}%"></div><span>${pct != null ? `<b class="pct">${pct}%</b>` : ''}${esc(t)}${j === st.real ? '<i class="tag">실제</i>' : ''}${j === pick ? '<i class="tag me">나</i>' : ''}</span></div>`;
   }).join('');
-  const crowd = show ? `지금까지 ${tot}명이 골랐다.` : db ? '다른 사람들이 고른 비율은 5명 넘게 모이면 보입니다.' : '';
+  const crowd = show ? `지금까지 ${tot}명이 골랐다.` : votes ? '다른 사람들이 고른 비율은 5명 넘게 모이면 보입니다.' : '';
   const alt = st.alt ? `<div class="alt"><b>다른 쪽 이야기</b><p>${esc(st.alt)}</p></div>` : '';
   const last = k === sc.stages.length - 1;
   $('view').innerHTML = `${head(st)}<div class="opts">${html}</div>
@@ -156,10 +165,49 @@ function result() {
   $('bar').innerHTML = '';
   $('view').innerHTML = `<p class="when">${esc(sc.title)} · 결과</p><div class="score">${marks(sc)}</div><h1>${label}</h1><div class="clues"><b>너의 선택과 실제</b>${path}</div>
   <p class="src">●는 실제와 같은 선택, ○는 다른 선택.</p>
-  <div class="row"><button class="btn go" id="copy">결과 복사</button><button class="btn" id="home">다른 장면 보기</button></div>`;
-  $('view').dataset.line = line; window.scrollTo(0, 0);
+  <div class="row"><button class="btn go" id="img">결과 이미지 저장</button><button class="btn" id="copy">결과 복사</button><button class="btn" id="home">다른 장면 보기</button></div>`;
+  $('view').dataset.line = line; window.scrollTo(0, 0); ev('finish', sc.id);
 }
-function play(id) { sc = SC.find((s) => s.id === id); k = 0; ask(); }
+function play(id) { sc = SC.find((s) => s.id === id); k = 0; ask(); ev('start', id); }
+
+// 결과 카드 1080x1350: 인스타 스토리·단톡에 바로 올리는 용
+function wrap(g, text, maxW) {
+  const out = []; let line = '';
+  for (const ch of text) { if (g.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; }
+  if (line) out.push(line); return out;
+}
+async function card() {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await document.fonts.ready; } catch (e) { /* 기본 글꼴 */ }
+  const F = '"IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif';
+  g.fillStyle = '#111315'; g.fillRect(0, 0, W, H);
+  let y = 130; g.fillStyle = '#7ea0ff'; g.font = `600 40px ${F}`; g.fillText('그 자리에 너라면 · ' + kdate(dayNo()), 90, y);
+  g.fillStyle = '#fff'; g.font = `800 76px ${F}`; y += 40;
+  for (const l of wrap(g, '「' + sc.title + '」', W - 180)) { y += 96; g.fillText(l, 90, y); }
+  const n = sameN(sc), all = sc.stages.length;
+  y += 120; g.font = `800 110px ${F}`; g.fillText(marks(sc), 90, y);
+  y += 90; g.font = `700 54px ${F}`; g.fillText(n === all ? '그 사람과 똑같이 골랐다' : n === 0 ? '완전히 다른 역사를 썼다' : `${all}번 중 ${n}번 같은 길`, 90, y);
+  y += 40;
+  for (const st of sc.stages) {
+    y += 70; g.fillStyle = '#9aa0a8'; g.font = `600 34px ${F}`; g.fillText(st.when.split(' · ')[0], 90, y);
+    g.font = `500 38px ${F}`;
+    const mine = mem.picks[st.id] === st.real;
+    for (const l of wrap(g, (mine ? '● ' : '○ ') + '나: ' + st.o[mem.picks[st.id]], W - 180).slice(0, 2)) { y += 52; g.fillStyle = '#fff'; g.fillText(l, 90, y); }
+    if (!mine) for (const l of wrap(g, '   실제: ' + st.o[st.real], W - 180).slice(0, 2)) { y += 52; g.fillStyle = '#ff8a7a'; g.fillText(l, 90, y); }
+    if (y > H - 260) break;
+  }
+  g.fillStyle = '#fff'; g.font = `700 40px ${F}`; g.fillText('너라면 어떻게 했을까?', 90, H - 150);
+  g.fillStyle = '#7ea0ff'; g.font = `600 36px ${F}`; g.fillText('justjinoit.github.io/geujari', 90, H - 95);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+async function saveCard(btn) {
+  const blob = await card(); if (!blob) return;
+  const file = new File([blob], `geujari-${sc.id}.png`, { type: 'image/png' });
+  ev('image', sc.id);
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  btn.textContent = '저장했어요';
+}
 
 $('view').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -167,20 +215,15 @@ $('view').addEventListener('click', async (e) => {
   else if (b.dataset.k != null) reveal(+b.dataset.k);
   else if (b.id === 'next') { if (k < sc.stages.length - 1) { k++; ask(); } else result(); }
   else if (b.id === 'home') home();
-  else if (b.id === 'copy') { const t = $('view').dataset.line; try { await navigator.clipboard.writeText(t); b.textContent = '복사했어요'; } catch (err) { $('view').insertAdjacentText('beforeend', t); } }
+  else if (b.id === 'img') saveCard(b);
+  else if (b.id === 'copy') { const t = $('view').dataset.line; try { await navigator.clipboard.writeText(t); b.textContent = '복사했어요'; ev('share', sc.id); } catch (err) { $('view').insertAdjacentText('beforeend', t); } }
 });
 
-// 다른 사람 선택 비율: claude.ai 안에서만. votes/<내 id> 한 문서에 내 선택만 저장
-async function saveVote() { if (db && me) { try { await db.doc('votes/' + me).set({ ...mem.picks, at: Date.now() }); } catch (e) { console.error(e); } } }
-(async () => {
-  if (!window.claude || !window.claude.use) return;
-  const [d, u] = await Promise.all([window.claude.use('db').catch(() => null), window.claude.use('user').catch(() => null)]);
-  if (!d || !u) return;
-  try { me = await u.id(); } catch (e) { return; }
-  db = d;
-  db.collection('votes').limit(1000).onSnapshot((snap) => { const v = {}; snap.docs.forEach((x) => { v[x.id] = x.data(); }); votes = v; }, (e) => console.error(e));
-})();
-home();
+loadVotes(); ev('visit');
+// 주소 끝 #장면이름 으로 바로 열기 (열린 장면만)
+const hid = location.hash.slice(1), hi = SC.findIndex((x) => x.id === hid);
+window.addEventListener('hashchange', () => { const i = SC.findIndex((x) => x.id === location.hash.slice(1)); if (i >= 0 && i < openCount()) play(SC[i].id); });
+if (hi >= 0 && hi < openCount()) play(hid); else home();
 }
 </script>
 </body>
