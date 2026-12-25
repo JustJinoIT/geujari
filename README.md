@@ -4,3 +4,4 @@
 
 - `scenes.js` 장면 데이터(출처 포함)
 - `index.html` 화면
+- `toss/` 토스 미니앱 빌드. `cd toss && npm ci && npm run build` → `.ait` 파일. 화면과 장면은 위 두 파일에서 자동으로 가져옴
