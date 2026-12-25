@@ -5,13 +5,13 @@
 <title>그 자리에 너라면</title>
 <meta name="claude:search" content="실제로 있었던 역사와 기업의 갈림길에 서서 보기 셋 중 하나를 고르고, 그 사람이 실제로 한 선택과 결과, 다른 사람들이 고른 비율을 보는 선택 게임입니다. 하루에 한 장면씩 열리고, 장면마다 갈림길이 두세 번 이어지며 그때 알 수 있던 단서만 보입니다. 블록버스터와 넷플릭스, 뉴 코크, 비틀스 오디션, 손 씻기 의사, 야후, 삼성 반도체, 명량, 히딩크, 닌텐도와 소니, 익사이트와 구글, 인스타그램과 스냅챗, 코닥, 페니실린, 애니콜 화형식 장면이 있습니다. 밸런스 게임, 역사 퀴즈, 만약에 게임, 매일 퍼즐과 비슷합니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:title" content="그 자리에 너라면">
-<meta property="og:description" content="실제 역사의 갈림길에서 골라 보세요. 그 사람은 실제로 어떻게 했을까? 하루에 한 장면씩 열립니다.">
+<meta property="og:title" content="진짜 있었던 일인데, 너라면?">
+<meta property="og:description" content="진짜 있었던 일. 그 자리에 너라면 어떻게 했을까? 셋 중 하나 고르면 실제로 어떻게 됐는지 나옵니다.">
 <meta property="og:image" content="https://justjinoit.github.io/geujari/og.png">
 <meta property="og:url" content="https://justjinoit.github.io/geujari/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="실제 역사의 갈림길에서 골라 보세요. 그 사람은 실제로 어떻게 했을까? 하루에 한 장면씩 열립니다.">
+<meta name="description" content="진짜 있었던 일. 그 자리에 너라면 어떻게 했을까? 셋 중 하나 고르면 실제로 어떻게 됐는지 나옵니다.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f0e0d;--ink:#f6f1e7;--soft:#a9a196;--line:#3a3631;--acc:#ffd23e;--hit:#ff5a3c;--pane:#1c1a18}
@@ -28,7 +28,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-
 .pic{position:relative;margin:0 -18px;height:min(48vh,440px);overflow:hidden;background:var(--pane)}
 .pic img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.12) sepia(.18)}
 .pic::after{content:"";position:absolute;inset:auto 0 0;height:62%;background:linear-gradient(transparent,var(--bg) 92%)}
-.pic small{position:absolute;right:14px;top:12px;z-index:1;font-size:12px;background:rgba(15,14,13,.72);padding:3px 9px;border-radius:4px}
+.pic small{position:absolute;left:18px;top:12px;z-index:1;font-size:12px;background:rgba(15,14,13,.72);padding:3px 9px;border-radius:4px}
 .year{display:inline-block;background:var(--acc);color:#15120a;font-weight:600;font-size:14px;padding:3px 10px;border-radius:4px}
 .lead{position:relative;z-index:1}.pic+.lead{margin-top:-92px}
 .lead h1{font-size:clamp(31px,8.8vw,44px);line-height:1.12;margin:10px 0 8px}
@@ -180,26 +180,27 @@ function wrap(g, text, maxW) {
 }
 async function card() {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  try { await document.fonts.ready; } catch (e) { /* 기본 글꼴 */ }
-  const F = '"IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif';
-  g.fillStyle = '#111315'; g.fillRect(0, 0, W, H);
-  let y = 130; g.fillStyle = '#7ea0ff'; g.font = `600 40px ${F}`; g.fillText('그 자리에 너라면 · ' + kdate(dayNo()), 90, y);
-  g.fillStyle = '#fff'; g.font = `800 76px ${F}`; y += 40;
-  for (const l of wrap(g, '「' + sc.title + '」', W - 180)) { y += 96; g.fillText(l, 90, y); }
-  const n = sameN(sc), all = sc.stages.length;
-  y += 120; g.font = `800 110px ${F}`; g.fillText(marks(sc), 90, y);
-  y += 90; g.font = `700 54px ${F}`; g.fillText(n === all ? '그 사람과 똑같이 골랐다' : n === 0 ? '완전히 다른 역사를 썼다' : `${all}번 중 ${n}번 같은 길`, 90, y);
-  y += 40;
-  for (const st of sc.stages) {
-    y += 70; g.fillStyle = '#9aa0a8'; g.font = `600 34px ${F}`; g.fillText(st.when.split(' · ')[0], 90, y);
-    g.font = `500 38px ${F}`;
-    const mine = mem.picks[st.id] === st.real;
-    for (const l of wrap(g, (mine ? '● ' : '○ ') + '나: ' + st.o[mem.picks[st.id]], W - 180).slice(0, 2)) { y += 52; g.fillStyle = '#fff'; g.fillText(l, 90, y); }
-    if (!mine) for (const l of wrap(g, '   실제: ' + st.o[st.real], W - 180).slice(0, 2)) { y += 52; g.fillStyle = '#ff8a7a'; g.fillText(l, 90, y); }
-    if (y > H - 260) break;
+  try { await document.fonts.load('80px "Black Han Sans"', '가'); await document.fonts.ready; } catch (e) { /* 기본 글꼴 */ }
+  const F = '"IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif', B = '"Black Han Sans", "Apple SD Gothic Neo", sans-serif';
+  const f = sc.stages[0], n = sameN(sc), all = sc.stages.length;
+  g.fillStyle = '#0f0e0d'; g.fillRect(0, 0, W, H);
+  let y = 200;
+  if (f.img) {
+    const im = new Image(); im.src = `img/${f.img}.webp`;
+    try {
+      await im.decode(); const hh = 760, k2 = Math.max(W / im.width, hh / im.height), [px, py] = (f.pos || '50% 30%').split(' ').map((v) => parseFloat(v) / 100);
+      g.save(); g.beginPath(); g.rect(0, 0, W, hh); g.clip(); g.filter = 'grayscale(1) contrast(1.12)'; g.drawImage(im, (W - im.width * k2) * px, (hh - im.height * k2) * py, im.width * k2, im.height * k2); g.restore();
+      const gr = g.createLinearGradient(0, 300, 0, hh); gr.addColorStop(0, 'rgba(15,14,13,0)'); gr.addColorStop(1, '#0f0e0d'); g.fillStyle = gr; g.fillRect(0, 300, W, hh - 299); y = 690;
+    } catch (e) { /* 사진 없이 */ }
   }
-  g.fillStyle = '#fff'; g.font = `700 40px ${F}`; g.fillText('너라면 어떻게 했을까?', 90, H - 150);
-  g.fillStyle = '#7ea0ff'; g.font = `600 36px ${F}`; g.fillText('justjinoit.github.io/geujari', 90, H - 95);
+  g.fillStyle = '#f6f1e7'; g.font = `84px ${B}`;
+  for (const l of wrap(g, f.hook || f.h, W - 140).slice(0, 3)) { g.fillText(l.trim(), 70, y); y += 98; }
+  y += 24; g.fillStyle = '#ffd23e'; g.font = `600 46px ${F}`;
+  for (const l of wrap(g, '나: ' + (f.so || f.o)[mem.picks[f.id]], W - 140).slice(0, 2)) { g.fillText(l.trim(), 70, y); y += 62; }
+  y += 8; g.fillStyle = '#ff5a3c'; g.font = `600 46px ${F}`;
+  g.fillText(n === all ? '실제랑 똑같이 골랐다' : `실제랑 ${all}번 중 ${n}번 같았다`, 70, y);
+  g.fillStyle = '#f6f1e7'; g.font = `600 42px ${F}`; g.fillText('진짜 있었던 일. 너라면?', 70, H - 130);
+  g.fillStyle = '#a9a196'; g.font = `600 34px ${F}`; g.fillText('justjinoit.github.io/geujari', 70, H - 76);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function saveCard(btn) {
