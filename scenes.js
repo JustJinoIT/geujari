@@ -164,7 +164,7 @@ window.SCENES = [
       o: ['쥐 실험부터 해 본다', '가능성이 낮다. 다른 과제를 한다', '바로 사람에게 시험한다'], real: 0,
       r: '옥스퍼드 팀은 쥐 실험을 했다', rt: '1940년 연쇄상구균에 감염시킨 쥐 가운데 치료하지 않은 쥐는 패혈증으로 죽고 페니실린을 맞은 쥐는 살았다. 1945년 노벨상은 플레밍, 플로리, 체인이 함께 받았다.',
       alt: '사람들은 페니실린을 플레밍의 발견으로 기억한다. 약으로 만든 건 10여 년 뒤 옥스퍼드 팀이었다.',
-      src: ['미국화학회 「Discovery and Development of Penicillin」', 'https://www.acs.org/education/whatischemistry/landmarks/flemingpenicillin.html'] },
+      src: ['위키백과 「History of penicillin」', 'https://en.wikipedia.org/wiki/History_of_penicillin'] },
   ] },
   { id: 'anycall', title: '15만 대를 쌓아 놓고', who: '1995년 삼성 휴대폰', stages: [
     { id: 'any1', when: '1995년 3월 · 경북 구미', h: '불량률 11.8%, 회수한 제품이 산더미다',
