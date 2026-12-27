@@ -89,7 +89,9 @@ const sceneOn = (n) => { while (plan.length <= n) plan.push(BY[md(plan.length)] 
 const today = () => sceneOn(dayNo());
 const opened = () => { const n = dayNo(); sceneOn(n); return new Set([...FREE.slice(0, 2), ...plan.slice(0, n + 1)]); };
 const isOpen = (s) => !!s && opened().has(s);
-const ago = (s, n) => s.d && s.y && md(n) === s.d ? `${kd(n).getUTCFullYear() - s.y}년 전 오늘` : '';
+// 첫 갈림길이 정말 그날(또는 날짜 없이 그달) 일일 때만 'N년 전 오늘'. 아니면 그 장면의 때를 그대로 보여 준다
+const sameDay = (s) => { const m = /^(\d+)년 (\d+)월(?: (\d+)일)?/.exec(s.stages[0].when), [mo, da] = s.d.split('-').map(Number); return !!m && +m[1] === s.y && +m[2] === mo && (!m[3] || +m[3] === da); };
+const ago = (s, n) => s.d && s.y && md(n) === s.d && sameDay(s) ? `${kd(n).getUTCFullYear() - s.y}년 전 오늘` : '';
 const kdate = (n) => { const d = new Date(D0 + n * 864e5 + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 
 let sc = null, k = 0, votes = null;

@@ -1,33 +1,45 @@
-// 웹 버전(../index.html, ../scenes.js)에서 토스용 index.html을 만든다
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+// 웹 버전(../index.html, ../scenes.js, ../img)에서 토스용 index.html과 public/을 만든다.
+// 토스 기준: 라이트 모드만, 화면 문구는 해요체. 바꿀 문구를 못 찾으면 멈춘다(웹 화면이 바뀌었다는 뜻).
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { scenes } from './scenes.mjs';
 let s = readFileSync('../index.html', 'utf8');
 const rep = (a, b) => { if (!s.includes(a)) throw new Error('not found: ' + a.slice(0, 60)); s = s.replaceAll(a, b); };
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">');
 s = s.replace(/<meta property="og:[^>]*>\n?/g, '').replace(/<meta name="(twitter:|claude:)[^>]*>\n?/g, '').replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>\n?/, '');
-rep('<html lang="ko">', '<html lang="ko" data-theme="light">');  // 토스는 라이트 모드만
-rep('font-family:"Black Han Sans",sans-serif;font-weight:400', 'font-family:inherit;font-weight:800');
-rep('font-family:"Black Han Sans",sans-serif;', 'font-family:inherit;font-weight:800;');
-rep('h1{font-family:inherit;font-weight:800;font-size:clamp(30px,7.5vw,46px);line-height:1.08;', 'h1{font-family:inherit;font-weight:800;letter-spacing:-.02em;font-size:28px;line-height:1.28;');
-rep('</style>', `.opt{min-height:62px;padding:16px 18px;border-radius:18px;border-width:1.5px;font-weight:600;transition:transform .12s}
-.btn{min-height:54px;border-radius:16px;flex:1;white-space:nowrap}button:active{transform:scale(.975)}
-.today{border-radius:24px;padding:24px 22px}.today b{font-size:27px;line-height:1.25;margin:8px 0 10px}.card{border-radius:18px;padding:14px 16px}
-.row{position:sticky;bottom:0;padding:22px 0 calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 20px)}
-.reveal h2{font-size:23px;line-height:1.3}.score{color:var(--acc)}
-@keyframes up{from{opacity:0;transform:translateY(12px)}}#view>*{animation:up .4s cubic-bezier(.2,.8,.2,1) backwards}.reveal{animation-delay:.25s!important}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+rep('color-scheme:dark;--bg:#0f0e0d;--ink:#f6f1e7;--soft:#a9a196;--line:#3a3631;--acc:#ffd23e;--hit:#ff5a3c;--pane:#1c1a18', 'color-scheme:light;--bg:#fff;--ink:#17181a;--soft:#5c6370;--line:#e3e5e9;--acc:#2a5bd7;--hit:#d2341a;--pane:#f2f4f6');
+rep('font-family:"Black Han Sans",sans-serif;font-weight:400', 'font-family:inherit;font-weight:800;letter-spacing:-.02em');
+rep('</style>', `.year,.tag.me,.btn.go{color:#fff}.tag{color:#fff;display:inline-block;white-space:nowrap}
+.pic small{color:#fff}.pic::after{height:50%}.pic img{height:calc(100% - 3px)}.pic+.lead{margin-top:-64px}
+.lead h1{font-size:clamp(27px,7.6vw,36px);line-height:1.24}.boom{font-size:clamp(36px,11vw,54px);line-height:1.12}.big{font-size:clamp(28px,8vw,40px);line-height:1.22}
+button.opt{background:var(--pane);color:var(--ink);border-radius:16px}.opt .fill{background:rgba(42,91,215,.14)}div.opt,.card,.seen div{border-radius:14px}.btn{border-radius:14px}
 </style>`);
-rep('<script src="scenes.js"></script>\n<script>', '<script src="./scenes.js"></script>\n<script type="module">\nimport "/toss.js";');
-// 화면 문구는 토스 기준(해요체). 장면 이야기는 원문 그대로
+rep('<script src="scenes.js"></script>\n<script>', '<script type="module">\nimport "/toss.js";');
+rep('src="img/${esc(img)}.webp"', 'src="${esc(AIT.img(img))}"');
+rep('im.src = `img/${f.img}.webp`', 'im.crossOrigin = "anonymous"; im.src = AIT.img(f.img)');
+// 토스 상단 바에 뒤로가기가 있어 '처음으로' 버튼은 뺀다(동작이 같다)
+rep(`'<button id="home">처음으로</button>'`, `''`);
 for (const [a, b] of [
-  ['모든 장면은 실제로 있었던 일입니다. 장면마다 출처를 달았고, 기록이 엇갈리는 부분은 엇갈린다고 적었습니다. 고른 보기와 방문 수만 이름 없이 집계합니다.', '모든 장면은 실제로 있었던 일이에요. 장면마다 출처를 적었고, 고른 보기와 방문 수만 이름 없이 모아요.'],
-  ['실제로 있었던 갈림길에 서 봅니다. 고를 때는 그때 알 수 있던 것만 보입니다. 그날 있었던 사건이 있으면 그 장면이 열립니다.', '실제로 있었던 갈림길에서 골라 보세요. 그때 알 수 있던 것만 보여 줘요.'],
-  ['지난 갈림길: 너는 「', '지난 갈림길: 나는 「'], ['실제와 같은 선택. ', '실제와 같아요. '],
-  ['명이 골랐다.', '명이 골랐어요.'], ['다른 사람들이 고른 비율은 5명 넘게 모이면 보입니다.', '5명이 고르면 비율을 보여 줘요.'],
-  ['그 사람과 똑같이 골랐다', '그 사람과 똑같이 골랐어요'], ['완전히 다른 역사를 썼다', '완전히 다른 역사를 썼어요'],
-  ['번 같은 길`', '번 같은 길이에요`'], ['너의 선택과 실제', '나의 선택과 실제'], [': 너 「', ': 나 「'],
-  ['●는 실제와 같은 선택, ○는 다른 선택.', '●는 실제와 같은 선택, ○는 다른 선택이에요.'], ['다 풀었음', '다 풀었어요'],
+  ['전부 진짜 있었던 일. 장면마다 출처가 있고, 고른 보기와 방문 수만 이름 없이 셉니다.', '전부 진짜 있었던 일이에요. 장면마다 출처가 있고, 고른 보기와 방문 수만 이름 없이 세요.'],
+  ['불러오는 중', '불러오고 있어요'],
+  ['이것도 진짜임', '이것도 진짜예요'],
+  ['실제랑 똑같이 고름', '실제와 똑같이 골랐어요'],
+  ['근데 여기서 끝이 아님', '다음 갈림길 보기'],
+  ['명이 고름', '명이 골랐어요'],
+  ['그 사람이랑 똑같이 골랐다', '그 사람과 똑같이 골랐어요'],
+  ['완전히 다른 역사를 썼다', '완전히 다른 역사를 썼어요'],
+  ['번 똑같았다`', '번 똑같았어요`'],
+  ['실제랑 같음', '실제와 같아요'],
+  ['친구한테 보내기', '친구에게 보내기'],
+  ['내일 나오는 거', '내일 열리는 장면'],
+  ['자세한 얘기', '자세한 이야기'],
 ]) rep(a, b);
 writeFileSync('index.html', s);
-mkdirSync('public', { recursive: true });
-copyFileSync('../scenes.js', 'public/scenes.js');
-console.log('toss index.html ready');
+
+rmSync('public', { recursive: true, force: true });
+mkdirSync('public/img', { recursive: true });
+// 앱에 넣어 두는 장면(인터넷이 느릴 때용)과 사진. 최신 장면은 toss.js가 웹에서 받는다
+const imgs = new Set(scenes.flatMap((x) => x.stages.flatMap((st) => [st.img, st.rimg])).filter(Boolean));
+for (const i of imgs) copyFileSync(`../img/${i}.webp`, `public/img/${i}.webp`);
+const { rev } = JSON.parse(readFileSync('../toss-scenes.json', 'utf8'));
+writeFileSync('public/scenes.json', JSON.stringify({ rev, local: [...imgs], scenes }));
+console.log(`toss index.html ready, 사진 ${imgs.size}장`);

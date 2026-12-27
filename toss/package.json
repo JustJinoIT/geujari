@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "prepare": "node prepare.mjs",
+    "scenes": "node scenes.mjs",
     "dev": "node prepare.mjs && vite",
     "build": "node prepare.mjs && vite build && ait build"
   },
